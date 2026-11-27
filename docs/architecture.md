@@ -23,7 +23,7 @@ The dynamic builder route is `/:area/:collection/:code/builder`; `canvas/pages/:
 
 ## Configuration-driven composition
 
-Application metadata controls shared shell elements, theme, and navigation. Page metadata controls data sources, actions, layout sections, and components. Nested sections and component arrays are rendered through the common layout path, so new user-facing page behavior should normally extend the metadata contract or reusable control rather than add a route-specific hard-coded screen.
+Application metadata controls shared shell elements, theme, and navigation. Page metadata controls data sources, actions, layout sections, and components. The shared header inherits its layout, data, and components from `application.meta.page.header`; a page can override those values while independently controlling visibility through `header.enabled` or `header.disabled`. Nested sections and component arrays are rendered through the common layout path, so new user-facing page behavior should normally extend the metadata contract or reusable control rather than add a route-specific hard-coded screen.
 
 In local Applegos development, runtime application and page content may be served from the separate data repository through `/$content/` URLs. Map those URLs to the external data root using the [runtime content data guide](./content-data-guide.md); do not confuse served content files with application source code.
 

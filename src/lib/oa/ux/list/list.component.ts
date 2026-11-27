@@ -20,6 +20,7 @@ import { ContentService } from '../../core/services/content.service';
 import { NavService } from '../../core/services/nav.service';
 import { ConstantService } from '../../core/services/constant.service';
 import { Subscription } from 'rxjs';
+import { DataService } from '../../core/services/data.service';
 
 @Component({
   selector: 'oa-list, oa-table',
@@ -132,6 +133,7 @@ export class ListComponent implements OnDestroy, OnInit {
   logger = new Logger(ListComponent);
 
   context = inject(ContextService);
+  private dataService = inject(DataService);
   router = inject(Router);
   location = inject(Location);
   transform = inject(TransformService);
@@ -147,6 +149,8 @@ export class ListComponent implements OnDestroy, OnInit {
   private boundDataSubscription?: Subscription;
   isCustomTemplateLoaded = false;
   private resolvedValue?: any;
+  operationMessage?: string;
+  operationError?: string;
 
   constructor() { }
 
@@ -498,6 +502,47 @@ export class ListComponent implements OnDestroy, OnInit {
     this.actions = actions.filter(i => this.context.hasPermission(i.permissions));
   }
 
+  actionsFor(item: any): Action[] {
+    if (!Array.isArray(this.actions)) {
+      return [];
+    }
+
+    return this.actions.filter((action: Action) => {
+      if (action.code !== 'remove') {
+        return true;
+      }
+
+      if (this.options?.details?.fields?.length && !item?.isSelected) {
+        return false;
+      }
+
+      return !this.options?.remove?.preventCurrentSession || this.canRemove(item);
+    });
+  }
+
+  isCurrentSession(item: any): boolean {
+    const currentId = this.context.session()?.id;
+    return currentId !== undefined && currentId !== null &&
+      String(currentId).trim() !== '' &&
+      item?.id !== undefined && item?.id !== null &&
+      String(currentId) === String(item.id);
+  }
+
+  hasCurrentSession(): boolean {
+    const currentId = this.context.session()?.id;
+    return currentId !== undefined && currentId !== null && String(currentId).trim() !== '';
+  }
+
+  toggleDetails(item: any): void {
+    if (!this.options?.details?.fields?.length) {
+      return;
+    }
+
+    const isSelected = !item.isSelected;
+    this.rows.forEach(row => row.isSelected = false);
+    item.isSelected = isSelected;
+  }
+
 
 
   checkKeyExists(item: any, key: any) {
@@ -605,11 +650,119 @@ export class ListComponent implements OnDestroy, OnInit {
   }
 
   onRemove(item: any) {
+    if (this.options?.remove?.source) {
+      if (!this.getRemoveSource()) {
+        this.logger.error('Cannot remove a list item because its configured source is invalid.');
+        this.operationError = 'This action is unavailable because its data source is invalid.';
+        return;
+      }
+
+      if (this.options.remove.preventCurrentSession && !this.canRemove(item)) {
+        this.logger.error('Cannot remove the current session or verify the active session.');
+        this.operationError = this.isCurrentSession(item)
+          ? 'The current session cannot be expired from this page.'
+          : 'The current session could not be verified. Expiration is disabled.';
+        return;
+      }
+
+      this.operationMessage = undefined;
+      this.operationError = undefined;
+      item.removalError = undefined;
+      item.isConfirmingRemoval = true;
+      return;
+    }
+
     item.isDeleted = true;
     const index = this.value.findIndex((i: any) => i.isDeleted);
     this.value.splice(index, 1);
     if (this.remove) { this.remove(item, index); }
     this.removed.emit(item);
+  }
+
+  cancelRemove(item: any): void {
+    item.isConfirmingRemoval = false;
+    item.removalError = undefined;
+  }
+
+  async confirmRemove(item: any): Promise<void> {
+    if (!item?.isConfirmingRemoval || item.isRemoving) {
+      return;
+    }
+
+    if (this.options?.remove?.preventCurrentSession && !this.canRemove(item)) {
+      this.logger.error('Cannot remove the current session or verify the active session.');
+      this.operationError = this.isCurrentSession(item)
+        ? 'The current session cannot be expired from this page.'
+        : 'The current session could not be verified. Expiration is disabled.';
+      return;
+    }
+
+    const source = this.getRemoveSource();
+    if (!source || item.id === undefined || item.id === null) {
+      this.logger.error('Cannot remove a list item without a valid source and record ID.');
+      item.removalError = 'This item cannot be removed because its source or ID is unavailable.';
+      return;
+    }
+
+    item.isRemoving = true;
+    item.removalError = undefined;
+    this.operationMessage = undefined;
+    this.operationError = undefined;
+
+    try {
+      const removed = await this.dataService.remove(item.id, source);
+      if (!removed) {
+        throw new Error('The data source did not confirm removal.');
+      }
+
+      item.isConfirmingRemoval = false;
+      this.operationMessage = this.options?.remove?.successMessage || 'Item removed.';
+
+      if (typeof this.boundDataSource?.refresh === 'function') {
+        try {
+          await this.boundDataSource.refresh();
+        } catch (error) {
+          this.logger.error('Item was removed, but the list could not be refreshed.', error);
+          this.removeLocalItem(item);
+          this.operationError = this.options?.remove?.refreshErrorMessage ||
+            'The item was removed, but the list could not be refreshed.';
+        }
+      } else {
+        this.removeLocalItem(item);
+      }
+    } catch (error) {
+      this.logger.error('Failed to remove list item.', item.id, error);
+      item.removalError = this.options?.remove?.errorMessage || 'The item could not be removed. Try again.';
+    } finally {
+      item.isRemoving = false;
+      this.changeDetector.markForCheck();
+    }
+  }
+
+  private canRemove(item: any): boolean {
+    const currentId = this.context.session()?.id;
+    return currentId !== undefined && currentId !== null &&
+      String(currentId).trim() !== '' &&
+      item?.id !== undefined && item?.id !== null &&
+      String(currentId) !== String(item.id);
+  }
+
+  private getRemoveSource(): Record<string, unknown> | undefined {
+    const source = this.options?.remove?.source;
+    if (!source || typeof source !== 'object' || Array.isArray(source) ||
+      (source.provider !== 'oa' && source.provider !== 'remote') ||
+      typeof source.src !== 'string' || !source.src.trim()) {
+      return undefined;
+    }
+    return source;
+  }
+
+  private removeLocalItem(item: any): void {
+    const id = String(item.id);
+    this.rows = this.rows.filter(row => String(row?.id) !== id);
+    if (Array.isArray(this.value)) {
+      this.value = this.value.filter((row: any) => String(row?.id) !== id);
+    }
   }
 
   getClass(field: FieldEditorModel, item: any) {

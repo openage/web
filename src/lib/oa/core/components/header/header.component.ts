@@ -49,15 +49,11 @@ export class HeaderComponent implements OnInit, AfterViewInit {
   ngOnInit() {
     const logger = this._logger.get('ngOnInit');
     logger.debug('templates', this.templates);
-    const header = this.context.getPageMeta('header');
-
-    if (header) {
-      this.layout = header.layout;
-      this.constant.populate(header.data).then((data) => {
-        this.data = data || {};
-      })
-      this.components = header.components;
-    }
+    this.layout = this.context.getPageMeta('header.layout');
+    this.constant.populate(this.context.getPageMeta('header.data')).then((data) => {
+      this.data = data || {};
+    });
+    this.components = this.context.getPageMeta('header.components') || [];
 
     this.currentRole = this.context.role();
     this.device = this.context.device();

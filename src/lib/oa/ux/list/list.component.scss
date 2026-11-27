@@ -3,6 +3,49 @@
 }
 
 .list-table {
+  overflow-x: auto;
+}
+
+.list-table .header,
+.list-table .data-row {
+  min-width: 720px;
+}
+
+.list-table .data-row {
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid var(--border);
+}
+
+.list-table .header {
+  padding: 10px 0;
+}
+
+.list-table .data-row > .col {
+  min-width: 0;
+  flex: 1 1 0;
+  padding: 10px;
+  overflow-wrap: anywhere;
+}
+
+.list-table .header .action,
+.list-table .data-row > .actions {
+  flex: 0 0 200px;
+}
+
+.list-table .header .list-details-heading,
+.list-table .data-row > .list-details-action-col {
+  flex: 0 0 140px;
+}
+
+.list-table .data-row > .actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.list-table {
 
   td,
   th {
@@ -68,4 +111,139 @@
   justify-content: end;
   gap: 8px;
   margin-top: 8px;
+}
+
+.list-details-toggle,
+.list-remove-action,
+.list-remove-confirmation button {
+  min-height: 36px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 6px 12px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.list-details-toggle:focus-visible,
+.list-remove-action:focus-visible,
+.list-remove-confirmation button:focus-visible {
+  outline: 3px solid var(--primary, #3575d3);
+  outline-offset: 2px;
+}
+
+.list-remove-action {
+  border-color: var(--danger, #b42318);
+  color: var(--danger, #b42318);
+}
+
+.list-row-details,
+.list-remove-confirmation {
+  margin: 8px 0 8px 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px;
+  background: var(--surface);
+}
+
+.list-row-details dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 10px 20px;
+  margin: 0;
+}
+
+.list-row-details dd {
+  margin: 3px 0 0;
+  overflow-wrap: anywhere;
+}
+
+.list-current-session {
+  display: inline-block;
+  border-radius: 999px;
+  padding: 3px 8px;
+  background: var(--background);
+  font-weight: 600;
+}
+
+.list-current-session-note {
+  margin: 12px 0 0;
+}
+
+.list-remove-confirmation__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.list-remove-confirm {
+  border-color: var(--danger, #b42318);
+  background: var(--danger, #b42318) !important;
+  color: #fff !important;
+}
+
+.list-operation-error {
+  color: var(--danger, #b42318);
+}
+
+@media (max-width: 700px) {
+  .list-table {
+    overflow: visible;
+  }
+
+  .list-table .header {
+    display: none;
+  }
+
+  .list-table .data-row {
+    display: grid;
+    min-width: 0;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    margin-bottom: 10px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--surface);
+  }
+
+  .list-table .data-row > .col {
+    display: grid;
+    min-width: 0;
+    width: auto;
+    flex: initial;
+    grid-template-columns: minmax(78px, 30%) minmax(0, 1fr);
+    gap: 8px;
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--border);
+    overflow-wrap: anywhere;
+  }
+
+  .list-table .data-row > .col::before {
+    content: attr(data-label);
+    color: var(--text-secondary);
+    font-weight: 600;
+  }
+
+  .list-table .data-row > .actions,
+  .list-table .data-row > .list-details-action-col {
+    display: flex;
+    flex: initial;
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .list-table .data-row > .col:last-child {
+    border-bottom: 0;
+  }
+
+  .list-row-details dl {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .list-row-details,
+  .list-remove-confirmation {
+    margin-left: 0;
+  }
 }

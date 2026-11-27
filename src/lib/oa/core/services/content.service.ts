@@ -462,6 +462,14 @@ export class ContentService {
     const format = args;
     switch (format) {
       case 'title': return new TitleCasePipe().transform(value);
+      case 'date':
+        return moment(value, moment.ISO_8601, true).isValid()
+          ? this.transformDate(value, 'MMM D, YYYY')
+          : value;
+      case 'date-time':
+        return moment(value, moment.ISO_8601, true).isValid()
+          ? this.transformDate(value, 'MMM D, YYYY h:mm A')
+          : value;
       // case 'camel': return this.numberToShort(value);
       // case 'kebab': return this.numberToComma(value);
       // case 'initials': return this.numberTo2Decimals(value);

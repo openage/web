@@ -1,5 +1,10 @@
 # Decision Log
 
+### [2026-11-27] Extend the Shared List for Session Details and Expiration
+- **Context**: The dynamic layout already registers the `list` control, but it did not provide metadata-driven selected-row details or a confirmed server-side remove path.
+- **Decision**: Extend the shared list with opt-in detail fields and confirmed remote removal. The current-session guard hides the action and fails closed if the active session cannot be verified.
+- **Consequences**: Identity keeps using registered `list` and `pagination` controls rather than a new dedicated control. Existing local-only remove behavior remains unchanged when no remote source is configured.
+
 ### [2026-11-11] Share Diagnostics and Builder Page Styles Globally
 - **Context**: Diagnostics and page-builder component styles exceeded Angular's component-style budgets, and both routes had large isolated stylesheets.
 - **Decision**: Move their styles into `styles.scss`, scoped beneath the respective component host elements, and remove the per-component stylesheet references.
@@ -145,3 +150,13 @@ This log records key architectural decisions and significant code changes. AI ag
 - **Context**: The application builder declared toolbox groups and property target registries in component `value`, while the existing options structure is the configuration location for those control definitions.
 - **Decision**: Store toolbar groups in `toolbar.options.groups` and property targets in `properties.options.data.properties.targets`, alongside reusable field groups. Continue accepting the previous `value` shapes for compatibility.
 - **Consequences**: The builder controls can consume the options-based metadata without changing the existing configured tools or property editors; page and application metadata authors have one consistent configuration location.
+
+### [2026-11-26] Load Local Debug Application Override
+- **Context**: The local environment loaded `identity.json` directly, so navigation entries without embedded page metadata fell back to the System API instead of the local page files referenced by the debug override.
+- **Decision**: Have `environment.local.ts` load `system/applications/local.json`, which provides local `meta.ref` links while preserving the configured application metadata and direct page files.
+- **Consequences**: Local page navigation resolves from the Applegos content server; changes to local app/page sources can be previewed without requiring corresponding System API nav records.
+
+### [2026-11-27] Configure a Default Login Destination
+- **Context**: Login without a requested return URL fell back to `/`, which routes to the public homepage even when an application wants a dashboard after authentication.
+- **Decision**: Read an optional `options.redirectUrl` from login page metadata as the default destination, while keeping query-string return destinations higher priority.
+- **Consequences**: Identity can land users on `/dashboard` after ordinary login, while guarded deep links and other apps retain their existing routing unless they configure a default.

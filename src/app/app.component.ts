@@ -58,7 +58,8 @@ export class AppComponent implements OnInit {//, OnDestroy {
   underMaintenance = this.context.underMaintenance;
   isInitialized = true;
 
-  header = signal(false);
+  header = computed(() => this.isShellEnabled('header'));
+  contextBar = computed(() => this.isShellEnabled('context-bar'));
   footer = signal(false);
   sidebar = signal(false);
   layoutType = signal('sticky-header');
@@ -79,11 +80,9 @@ export class AppComponent implements OnInit {//, OnDestroy {
       const page = this.context.page();
       log.debug('effect', page);
       if (!page) {
-        this.header.set(false);
         this.footer.set(false);
         this.sidebar.set(false);
       } else {
-        this.header.set(!this.context.getPageMeta('header.disabled'));
         this.footer.set(!this.context.getPageMeta('footer.disabled'));
         this.sidebar.set(!this.context.getPageMeta('side-bar.disabled'));
       }
@@ -92,6 +91,16 @@ export class AppComponent implements OnInit {//, OnDestroy {
     log.debug('end');
 
   }
+
+  private isShellEnabled(key: 'header' | 'context-bar'): boolean {
+    if (!this.context.page()) {
+      return false;
+    }
+
+    return this.context.getPageMeta(`${key}.enabled`) !== false &&
+      this.context.getPageMeta(`${key}.disabled`) !== true;
+  }
+
   //  private routerSubscription: Subscription | undefined;
   ngOnInit(): void {
     const log = this.logger.get('ngOnInit')

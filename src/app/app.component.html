@@ -67,7 +67,9 @@
 
 <ng-template #bodyTemplate>
   <div #pageBody class="page-content">
+    @if (contextBar()) {
     <oa-context-menu></oa-context-menu>
+    }
     <div class="page-body-content">
       <oa-core-tasks-progress-footer></oa-core-tasks-progress-footer>
       @if (underMaintenance()) {

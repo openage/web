@@ -64,7 +64,11 @@ export class LoginComponent implements OnInit {
     this.selectStep('user')
 
     const params = this.route.snapshot.queryParams;
-    const redirectUrl = params['redirectUrl'] || params['redirect-url'] || params['redirect'];
+    const redirectUrl =
+      params['redirectUrl'] ||
+      params['redirect-url'] ||
+      params['redirect'] ||
+      this.options.redirectUrl;
     this.auth.setRedirectUrl(redirectUrl);
   }
 

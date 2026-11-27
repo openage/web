@@ -141,6 +141,8 @@ Renders a configurable credential or OAuth login form. `value` is not used.
 
 `options.action` sets the submit button text. `options.passwordReset` adds a link to the `auth.forgot-password` page. Identity types, credential methods, and OAuth providers may include an `icon` class, which is rendered on the corresponding option button.
 
+`options.redirectUrl` sets the default route after successful login. A return destination supplied through the `redirectUrl`, `redirect-url`, or `redirect` query parameter takes precedence, so guarded-page login flows return to the requested page.
+
 `options.identityTypes` contains identity objects with `code`, `label`, optional `placeholder`, and nested `credentialMethods`. Credential methods support `password`, `otp`, and passwordless `push`. The first identity and its first credential method are selected initially. For `otp`, use the form's send-code action before submitting the code. `oauthProviders` supports `google`, `microsoft`, `github`, `facebook`, and `twitter` (or another provider code); each provider needs a redirect `url` to be actionable.
 
 Applications can set the defaults in the environment with `loginTypes` and `loginMethods`. The default remains email plus password for backwards compatibility.
@@ -405,7 +407,7 @@ Renders a video viewer.
 
 ### `list`
 
-Renders a collection of row objects using the configured table fields or a full-list template. `options.view` selects `"table"` (default) or `"template"`; table fields are required, while template mode requires `options.template.code` and matching HTML and skeleton assets. See the [list component guide](./list-component.md) for field controls, actions, templates, and styling options.
+Renders a collection of row objects using the configured table fields or a full-list template. `options.view` selects `"table"` (default) or `"template"`; table fields are required, while template mode requires `options.template.code` and matching HTML and skeleton assets. Table view also supports selected-row details through `options.details.fields` and confirmed server-side removal through `options.remove.source`. `options.remove.preventCurrentSession` hides and rejects removal of the active session. See the [list component guide](./list-component.md) for field controls, actions, templates, and styling options.
 
 ```json
 {
@@ -486,7 +488,7 @@ Renders a flexible empty spacer. It has no `value` or `options`.
 
 ## Page-level header, footer, and sidebar
 
-`header`, `footer`, and `sidebar` are page-level metadata objects rather than component controls. A header, footer, or sidebar object renders by default; set its `enabled` property to `false` to hide it. For custom header/footer/sidebar content, supply a `layout` object using the same section/component syntax shown above.
+`header`, `footer`, and `sidebar` are page-level metadata objects rather than component controls. The shared `header` renders by default; set `header.enabled` to `false` or the legacy `header.disabled` to `true` to hide it. A page-level `header.layout`, `header.data`, or `header.components` overrides that part of the application header; omitted values inherit from `application.meta.page.header`. The shared context bar follows the same visibility rule through `context-bar.enabled` or the legacy `context-bar.disabled` property. For custom header/footer/sidebar content, supply a `layout` object using the same section/component syntax shown above.
 
 ```json
 {

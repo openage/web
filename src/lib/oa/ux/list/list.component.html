@@ -16,6 +16,15 @@
 @if (viewError) {
 <div role="alert">{{viewError}}</div>
 } @else {
+@if (operationMessage) {
+<p class="list-operation-message" role="status">{{ operationMessage }}</p>
+}
+@if (operationError) {
+<p class="list-operation-error" role="alert">{{ operationError }}</p>
+}
+@if (options?.remove?.preventCurrentSession && !hasCurrentSession()) {
+<p class="list-operation-error" role="alert">The current session could not be verified. Expiration is disabled.</p>
+}
 <div class="list-table">
   <ng-container *ngTemplateOutlet="headerRow;"></ng-container>
   @for (item of rows; track item; let i = $index) {
@@ -37,6 +46,9 @@
       <div [innerHTML]="getLabel(field)"></div>
     </div>
     }
+    }
+    @if (options?.details?.fields?.length) {
+    <div scope="col" class="col list-details-heading">Details</div>
     }
   </div>
   } @else {
@@ -60,8 +72,53 @@
     }
     }
     }
+    @if (options?.details?.fields?.length) {
+    <div class="col list-details-action-col" data-label="Details">
+      <button type="button" class="list-details-toggle" [attr.aria-expanded]="!!item.isSelected"
+        [attr.aria-controls]="'list-row-details-' + index" (click)="toggleDetails(item)">
+        @if (item.isSelected) { Hide details } @else { View details }
+      </button>
+    </div>
+    }
   </div>
-  </ng-template>
+
+  @if (item.isSelected && options?.details?.fields?.length) {
+  <section class="list-row-details" [id]="'list-row-details-' + index"
+    [attr.aria-label]="'Details for ' + (item.id || 'selected item')">
+    <dl>
+      @for (field of options.details.fields; track field.key) {
+      <div>
+        <dt>{{ field.label || field.key }}</dt>
+        <dd>{{ getValue(field, item) ?? 'Unavailable' }}</dd>
+      </div>
+      }
+    </dl>
+    @if (options?.remove?.preventCurrentSession && isCurrentSession(item)) {
+    <p class="list-current-session-note" role="status">
+      This is your current session. It cannot be expired from this page.
+    </p>
+    }
+  </section>
+  }
+
+  @if (item.isConfirmingRemoval) {
+  <section class="list-remove-confirmation" role="group" aria-label="Confirm item removal">
+    <p>{{ options?.remove?.confirmationMessage || 'Remove this item?' }}</p>
+    @if (item.removalError) {
+    <p class="list-operation-error" role="alert">{{ item.removalError }}</p>
+    }
+    <div class="list-remove-confirmation__actions">
+      <button type="button" (click)="cancelRemove(item)" [disabled]="item.isRemoving">Cancel</button>
+      <button type="button" class="list-remove-confirm" (click)="confirmRemove(item)" [disabled]="item.isRemoving">
+        @if (item.isRemoving) { Removing... } @else { {{ options?.remove?.confirmLabel || 'Confirm removal' }} }
+      </button>
+    </div>
+  </section>
+  }
+  @if (item.removalError && !item.isConfirmingRemoval) {
+  <p class="list-operation-error" role="alert">{{ item.removalError }}</p>
+  }
+</ng-template>
 
   <ng-template #dataRowX let-item="item" let-index="index">
   @if (rowTemplate) {
@@ -148,7 +205,7 @@
 </ng-template>
 
 <ng-template #indexCell let-item="item" let-field="field" let-index="index">
-  <div class="col index" [class]="field.class" [style]="field.style">
+  <div class="col index" [class]="field.class" [style]="field.style" [attr.data-label]="getLabel(field)">
     @if (indexTemplate) {
     <ng-container *ngTemplateOutlet="indexTemplate; context: {
         field: field,
@@ -165,7 +222,8 @@
 
 <ng-template #valueCell let-item="item" let-field="field" let-index="index">
   <div class="col {{field.key}} value {{getClass(field, item)}}" [class.editing]="item?.isEditing"
-    [style]="getStyle(field, item)" [class.clickable]="isCellClickable(field)" (onClick)="onCellClick(field, item)">
+    [style]="getStyle(field, item)" [class.clickable]="isCellClickable(field)" [attr.data-label]="getLabel(field)"
+    (onClick)="onCellClick(field, item)">
     @if (cellTemplate && field.template) {
     <ng-container *ngTemplateOutlet="cellTemplate; context: {
         field: field,
@@ -190,7 +248,11 @@
 </ng-template>
 
 <ng-template #actionCell let-item="item" let-field="field" let-index="index">
-  <div class="controls-row col actions" [class]="field.class" [style]="field.style">
+  <div class="controls-row col actions" [class]="field.class" [style]="field.style"
+    [attr.data-label]="getLabel(field)">
+    @if (options?.remove?.preventCurrentSession && isCurrentSession(item)) {
+    <span class="list-current-session" role="status">Current session</span>
+    }
 
     @if (actionTemplate) {
     <ng-container *ngTemplateOutlet="actionTemplate; context: {
@@ -200,8 +262,14 @@
         }">
     </ng-container>
     } @else {
-    @for (action of actions; track action) {
+    @for (action of actionsFor(item); track action) {
+    @if (action.code === 'remove' && options?.remove?.source) {
+    <button type="button" class="list-remove-action" (click)="onRemove(item)">
+      {{ action.title || 'Remove' }}
+    </button>
+    } @else {
     <oa-action [options]="action" [value]="item"></oa-action>
+    }
     }
     }
   </div>
